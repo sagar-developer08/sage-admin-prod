@@ -766,5 +766,53 @@ export const seoAPI = {
   },
 };
 
+// SEO Settings API
+export const seoSettingsAPI = {
+  // Get SEO settings (production flag, verification codes, etc.)
+  get: async () => {
+    const response = await api.get('/seo-settings');
+    return response.data;
+  },
+  // Update SEO settings
+  update: async (data) => {
+    const response = await api.put('/seo-settings', data);
+    return response.data;
+  },
+  // Get robots status (public endpoint, no auth needed)
+  getRobotsStatus: async () => {
+    const response = await api.get('/seo-settings/robots-status');
+    return response.data;
+  },
+};
+
+// Contact API
+export const contactAPI = {
+  // Get all contacts
+  getAll: async (params = {}) => {
+    const response = await api.get('/contact', { params });
+    return response.data;
+  },
+  // Get contact by ID
+  getById: async (id) => {
+    const response = await api.get(`/contact/${id}`);
+    return response.data;
+  },
+  // Update contact status
+  updateStatus: async (id, data) => {
+    const response = await api.put(`/contact/${id}`, data);
+    return response.data;
+  },
+  // Delete contact
+  delete: async (id) => {
+    const response = await api.delete(`/contact/${id}`);
+    return response.data;
+  },
+  // Get contact stats
+  getStats: async () => {
+    const response = await api.get('/contact/stats');
+    return response.data;
+  },
+};
+
 export default api;
 

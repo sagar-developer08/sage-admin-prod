@@ -7,6 +7,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   Loader2,
   X,
   Plus,
@@ -48,6 +55,14 @@ export default function SeoForm({
     description: '',
     keywords: [],
     ogImage: '',
+    ogType: 'website',
+    ogLocale: 'en_US',
+    twitterSite: '',
+    twitterCreator: '',
+    author: '',
+    publishedTime: '',
+    modifiedTime: '',
+    schemaType: 'Website',
     robots: {
       index: true,
       follow: true,
@@ -68,6 +83,14 @@ export default function SeoForm({
         description: initialData.description || '',
         keywords: initialData.keywords || [],
         ogImage: initialData.ogImage || '',
+        ogType: initialData.ogType || 'website',
+        ogLocale: initialData.ogLocale || 'en_US',
+        twitterSite: initialData.twitterSite || '',
+        twitterCreator: initialData.twitterCreator || '',
+        author: initialData.author || '',
+        publishedTime: initialData.publishedTime ? new Date(initialData.publishedTime).toISOString().split('T')[0] : '',
+        modifiedTime: initialData.modifiedTime ? new Date(initialData.modifiedTime).toISOString().split('T')[0] : '',
+        schemaType: initialData.schemaType || 'Website',
         robots: {
           index: initialData.robots?.index ?? true,
           follow: initialData.robots?.follow ?? true,
@@ -213,7 +236,21 @@ export default function SeoForm({
       return;
     }
     
-    onSubmit(formData);
+    // Prepare data for submission
+    const submitData = {
+      ...formData,
+      publishedTime: formData.publishedTime ? new Date(formData.publishedTime).toISOString() : undefined,
+      modifiedTime: formData.modifiedTime ? new Date(formData.modifiedTime).toISOString() : undefined,
+    };
+    
+    // Remove empty optional fields
+    Object.keys(submitData).forEach(key => {
+      if (submitData[key] === '' || submitData[key] === null) {
+        delete submitData[key];
+      }
+    });
+    
+    onSubmit(submitData);
   };
 
   // Get character count color
@@ -459,6 +496,159 @@ export default function SeoForm({
           Specify the preferred URL for this page to avoid duplicate content issues
         </p>
       </div>
+
+      {/* Advanced SEO Settings */}
+      <Card className="border-[#F1E2E2]">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Advanced SEO Settings</CardTitle>
+          <CardDescription>
+            Additional metadata for enhanced SEO and social sharing
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* OG Type */}
+          <div className="space-y-2">
+            <Label htmlFor="ogType">Open Graph Type</Label>
+            <Select
+              value={formData.ogType}
+              onValueChange={(value) => setFormData(prev => ({ ...prev, ogType: value }))}
+            >
+              <SelectTrigger id="ogType">
+                <SelectValue placeholder="Select OG type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="website">Website</SelectItem>
+                <SelectItem value="article">Article</SelectItem>
+                <SelectItem value="service">Service</SelectItem>
+                <SelectItem value="product">Product</SelectItem>
+                <SelectItem value="profile">Profile</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Type of content for Open Graph (affects how content appears when shared)
+            </p>
+          </div>
+
+          {/* OG Locale */}
+          <div className="space-y-2">
+            <Label htmlFor="ogLocale">Open Graph Locale</Label>
+            <Input
+              id="ogLocale"
+              name="ogLocale"
+              value={formData.ogLocale}
+              onChange={handleChange}
+              placeholder="en_US"
+            />
+            <p className="text-xs text-muted-foreground">
+              Locale for Open Graph (e.g., en_US, en_GB, fr_FR)
+            </p>
+          </div>
+
+          {/* Schema Type */}
+          <div className="space-y-2">
+            <Label htmlFor="schemaType">Schema.org Type</Label>
+            <Select
+              value={formData.schemaType}
+              onValueChange={(value) => setFormData(prev => ({ ...prev, schemaType: value }))}
+            >
+              <SelectTrigger id="schemaType">
+                <SelectValue placeholder="Select schema type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Website">Website</SelectItem>
+                <SelectItem value="Organization">Organization</SelectItem>
+                <SelectItem value="Article">Article</SelectItem>
+                <SelectItem value="Service">Service</SelectItem>
+                <SelectItem value="Product">Product</SelectItem>
+                <SelectItem value="Person">Person</SelectItem>
+                <SelectItem value="BreadcrumbList">BreadcrumbList</SelectItem>
+                <SelectItem value="FAQPage">FAQPage</SelectItem>
+                <SelectItem value="LocalBusiness">LocalBusiness</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Schema.org structured data type for this page
+            </p>
+          </div>
+
+          {/* Twitter Settings */}
+          <div className="pt-2 border-t space-y-3">
+            <h4 className="text-sm font-medium">Twitter Card Settings</h4>
+            <div className="space-y-2">
+              <Label htmlFor="twitterSite">Twitter Site (@username)</Label>
+              <Input
+                id="twitterSite"
+                name="twitterSite"
+                value={formData.twitterSite}
+                onChange={handleChange}
+                placeholder="@yourusername"
+              />
+              <p className="text-xs text-muted-foreground">
+                Your Twitter username (without @)
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="twitterCreator">Twitter Creator (@username)</Label>
+              <Input
+                id="twitterCreator"
+                name="twitterCreator"
+                value={formData.twitterCreator}
+                onChange={handleChange}
+                placeholder="@authorusername"
+              />
+              <p className="text-xs text-muted-foreground">
+                Author's Twitter username (optional)
+              </p>
+            </div>
+          </div>
+
+          {/* Author & Dates */}
+          <div className="pt-2 border-t space-y-3">
+            <h4 className="text-sm font-medium">Author & Publishing</h4>
+            <div className="space-y-2">
+              <Label htmlFor="author">Author Name</Label>
+              <Input
+                id="author"
+                name="author"
+                value={formData.author}
+                onChange={handleChange}
+                placeholder="Author name"
+              />
+              <p className="text-xs text-muted-foreground">
+                Author name for articles and blog posts
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="publishedTime">Published Date</Label>
+                <Input
+                  id="publishedTime"
+                  name="publishedTime"
+                  type="date"
+                  value={formData.publishedTime}
+                  onChange={handleChange}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Publication date (for articles)
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="modifiedTime">Modified Date</Label>
+                <Input
+                  id="modifiedTime"
+                  name="modifiedTime"
+                  type="date"
+                  value={formData.modifiedTime}
+                  onChange={handleChange}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Last modified date
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Robots Controls */}
       <Card className="border-[#F1E2E2]">

@@ -22,6 +22,7 @@ import {
   Award,
   Calendar,
   Search,
+  Mail,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,8 @@ const cmsNavigation = [
   { name: 'Portfolio', href: '/dashboard/portfolio', icon: Briefcase },
   { name: 'Services', href: '/dashboard/services', icon: Settings },
   { name: 'SEO', href: '/dashboard/seo', icon: Search },
+  { name: 'SEO Settings', href: '/dashboard/seo-settings', icon: Settings },
+  { name: 'Contacts', href: '/dashboard/contacts', icon: Mail },
   { name: 'Admins', href: '/dashboard/admins', icon: User },
 ];
 

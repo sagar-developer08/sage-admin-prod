@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FileUpload } from '@/components/ui/file-upload';
-import { Plus } from 'lucide-react';
+import { Plus, Info } from 'lucide-react';
 
 export default function HomePage() {
   const [loading, setLoading] = useState(false);
@@ -45,6 +45,8 @@ export default function HomePage() {
       alt: '',
     },
   });
+  const [funFactsRaw, setFunFactsRaw] = useState('');
+  const [funFactsError, setFunFactsError] = useState('');
   const [files, setFiles] = useState({
     video: null,
     parallaxImage: null,
@@ -62,12 +64,13 @@ export default function HomePage() {
       const data = await homeAPI.get();
       if (data) {
         setHomeData(data);
+        const funFactSection = data.funFactSection || formData.funFactSection;
         setFormData({
           hero: data.hero || formData.hero,
           about: data.about || formData.about,
           video: data.video || formData.video,
           serviceSection: data.serviceSection || formData.serviceSection,
-          funFactSection: data.funFactSection || formData.funFactSection,
+          funFactSection: funFactSection,
           clientSection: {
             ...formData.clientSection,
             ...(data.clientSection || {}),
@@ -75,6 +78,9 @@ export default function HomePage() {
           },
           parallaxImage: data.parallaxImage || formData.parallaxImage,
         });
+        // Initialize fun facts raw JSON
+        setFunFactsRaw(JSON.stringify(funFactSection.items || [], null, 2));
+        setFunFactsError('');
       }
     } catch (error) {
       console.error('Error loading home data:', error);
@@ -84,17 +90,49 @@ export default function HomePage() {
   };
 
   const handleSave = async () => {
+    // Validate and parse fun facts before saving
+    let finalFunFacts = formData.funFactSection.items || [];
+    if (funFactsRaw.trim() !== '') {
+      try {
+        const parsed = JSON.parse(funFactsRaw);
+        if (Array.isArray(parsed)) {
+          const isValid = parsed.every(item => 
+            typeof item === 'object' && 
+            item !== null && 
+            'value' in item && 
+            'text' in item
+          );
+          if (isValid) {
+            finalFunFacts = parsed;
+          } else {
+            alert('Please fix the Fun Facts JSON format. Each item must have "value" and "text" properties.');
+            return;
+          }
+        } else {
+          alert('Fun Facts must be an array.');
+          return;
+        }
+      } catch (err) {
+        alert('Invalid JSON in Fun Facts. Please fix the format before saving.');
+        return;
+      }
+    }
+    
     setSaving(true);
     try {
       const dataToSave = {
         ...formData,
+        funFactSection: {
+          ...formData.funFactSection,
+          items: finalFunFacts,
+        },
         files: files,
       };
       
       if (homeData?._id) {
         await homeAPI.update(homeData._id, dataToSave);
       } else {
-        await homeAPI.create(formData);
+        await homeAPI.create(dataToSave);
       }
       alert('Home data saved successfully!');
       // Clear files after successful save
@@ -104,6 +142,7 @@ export default function HomePage() {
         serviceImages: [],
         clientLogos: [],
       });
+      setFunFactsRaw(''); // Reset fun facts raw after save
       await loadHomeData();
     } catch (error) {
       console.error('Error saving home data:', error);
@@ -426,18 +465,86 @@ export default function HomePage() {
               <div>
                 <Label>Items (JSON format)</Label>
                 <Textarea
-                  value={JSON.stringify(formData.funFactSection.items, null, 2)}
+                  value={funFactsRaw !== '' ? funFactsRaw : JSON.stringify(formData.funFactSection.items || [], null, 2)}
                   onChange={(e) => {
+                    const value = e.target.value;
+                    setFunFactsRaw(value);
+                    
+                    // Try to parse JSON
+                    if (value.trim() === '') {
+                      setFunFactsError('');
+                      updateField('funFactSection', 'items', []);
+                      return;
+                    }
+                    
                     try {
-                      const items = JSON.parse(e.target.value);
-                      updateField('funFactSection', 'items', items);
+                      const items = JSON.parse(value);
+                      // Validate it's an array
+                      if (Array.isArray(items)) {
+                        // Validate each item has value and text
+                        const isValid = items.every(item => 
+                          typeof item === 'object' && 
+                          item !== null && 
+                          'value' in item && 
+                          'text' in item
+                        );
+                        
+                        if (isValid) {
+                          setFunFactsError('');
+                          updateField('funFactSection', 'items', items);
+                        } else {
+                          setFunFactsError('Each item must have "value" and "text" properties');
+                        }
+                      } else {
+                        setFunFactsError('Must be an array of objects');
+                      }
                     } catch (err) {
-                      // Invalid JSON, ignore
+                      // Allow invalid JSON while typing, but show error
+                      setFunFactsError('Invalid JSON format. Please check your syntax.');
+                    }
+                  }}
+                  onBlur={() => {
+                    // On blur, try to fix common issues or show error
+                    if (funFactsRaw.trim() === '') {
+                      setFunFactsRaw('');
+                      setFunFactsError('');
+                      return;
+                    }
+                    
+                    try {
+                      const items = JSON.parse(funFactsRaw);
+                      if (Array.isArray(items)) {
+                        const isValid = items.every(item => 
+                          typeof item === 'object' && 
+                          item !== null && 
+                          'value' in item && 
+                          'text' in item
+                        );
+                        if (isValid) {
+                          setFunFactsError('');
+                          // Format it nicely
+                          setFunFactsRaw(JSON.stringify(items, null, 2));
+                        }
+                      }
+                    } catch (err) {
+                      // Keep error message
                     }
                   }}
                   rows={10}
-                  placeholder='[{"value": "1.8M", "text": "Description"}]'
+                  placeholder='[{"value": "1.8M", "text": "Description"}, {"value": "260+", "text": "Another description"}]'
+                  className={funFactsError ? 'border-red-500 focus-visible:border-red-500' : ''}
                 />
+                {funFactsError && (
+                  <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                    <Info className="h-3 w-3" />
+                    {funFactsError}
+                  </p>
+                )}
+                {!funFactsError && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Format: Array of objects with "value" and "text" properties. You can paste JSON here.
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
